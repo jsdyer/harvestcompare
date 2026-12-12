@@ -112,6 +112,7 @@ def build(root=ROOT):
         datasets = []
         if tool["id"] == "harvestcompare":
             catalog = json.loads((stage / "data/index.json").read_text())
+            downloads = []
             for source, title, url, terms in [
                 ("fao", "FAOSTAT crops and livestock products", "https://www.fao.org/faostat/en/#data/QCL",
                  "https://www.fao.org/contact-us/terms/db-terms-of-use/"),
@@ -124,7 +125,16 @@ def build(root=ROOT):
                     "description": "Crop production in metric tonnes and harvested area in hectares.",
                     "license": terms, "dateModified": info["edition"],
                     "temporalCoverage": f"{info['first']}/{info['last']}",
+                    "distribution": {"@type": "DataDownload", "contentUrl": info["url"],
+                                     "encodingFormat": "application/zip"},
                 })
+                downloads.append(
+                    f'<li><a href="{escape(url)}">{escape(title)}</a> · '
+                    f'{info["first"]}–{info["last"]} · edition {escape(info["edition"])} · '
+                    f'<a href="{escape(info["url"])}">Download CSV archive</a> · '
+                    f'<a href="{escape(terms)}">Terms of use</a></li>'
+                )
+            page = page.replace("<!-- crop-downloads -->", "<ul>" + "".join(downloads) + "</ul>")
             wheat = json.loads((stage / "data/fao-15.json").read_text())
             points = {p: {y:(t,h) for y,t,h,*_ in wheat[p] if t is not None and h} for p in ["33","229"]}
             year = max(points["33"].keys() & points["229"].keys())

@@ -1,5 +1,8 @@
 import json
 from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
+import shutil
 import unittest
 import sys
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +33,22 @@ class HarvestTests(unittest.TestCase):
             validate(dict(catalog,ca=dict(catalog['ca'],records=0)),catalog)
         with self.assertRaises(ValueError):
             validate(dict(catalog,fao=dict(catalog['fao'],crops=[])),catalog)
+
+    def test_static_links_match_dataset_metadata(self):
+        from build import build
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            shutil.copytree(ROOT / 'web', root / 'web')
+            for filename in ('README.md', 'tool.json'):
+                shutil.copyfile(ROOT / filename, root / filename)
+            build(root)
+            html = (root / 'dist/index.html').read_text()
+            metadata = re.search(r'<script type="application/ld\+json">(.*?)</script>', html)
+            datasets = json.loads(metadata.group(1))['@graph'][1:]
+            self.assertEqual(len(datasets), 2)
+            for record in datasets:
+                self.assertIn('href="' + record['distribution']['contentUrl'] + '"', html)
+                self.assertIn('edition ' + record['dateModified'], html)
 
     def test_statcan_excludes_imperial_and_refuses_mismatched_units(self):
         test = {'Harvest disposition':'Production (metric tonnes)', 'GEO':'Ontario',

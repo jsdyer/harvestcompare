@@ -140,3 +140,8 @@ footer.rack{border-top:1px solid #34172b66}
   #highlights{grid-template-columns:1fr}
   .leaderboard label:last-child{width:9.45rem}
 }
+
+.downloads{margin-bottom:1.6rem}
+.downloads a{color:inherit}
+.downloads summary{cursor:pointer;font-weight:bold}
+.downloads li{margin:.42rem 0}
