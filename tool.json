@@ -1,16 +1,40 @@
 {
-  "id": "coolcode-tool-template",
-  "title": "CoolCode Tool Starter",
-  "description": "A browser-only example that trims lines and removes exact duplicates.",
-  "category": "security",
-  "tags": ["text", "lines", "duplicates"],
-  "icon": "scan-search",
-  "url": "/coolcode-tool-template/",
-  "source": "https://github.com/jsdyer/coolcode-tool-template",
+  "id": "harvestcompare",
+  "title": "Harvest Compare",
+  "description": "Compare crop yields, harvested area and production over time across countries or Canadian provinces.",
+  "category": "explorers",
+  "tags": [
+    "agriculture",
+    "crops",
+    "wheat",
+    "canola",
+    "farm production",
+    "harvested area",
+    "FAOSTAT",
+    "Statistics Canada"
+  ],
+  "icon": "chart-no-axes-combined",
+  "url": "/harvestcompare/",
+  "source": "https://github.com/jsdyer/harvestcompare",
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "local",
-    "detail": "The browser reads the text you paste and compares its lines."
+    "mode": "snapshot",
+    "detail": "Annual FAOSTAT crop records and Statistics Canada field crop estimates are checked weekly.",
+    "probes": [
+      {
+        "label": "Crops checked",
+        "url": "https://coolcode.ca/harvestcompare/data/status.json",
+        "path": [
+          "checked_at"
+        ],
+        "count_at": {
+          "path": [
+            "records"
+          ],
+          "unit": "place, crop and year records"
+        }
+      }
+    ]
   }
 }

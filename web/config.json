@@ -1,0 +1,10 @@
+{
+  "examples": [
+    {"label":"Wheat · Canada & UK","source":"fao","crop":"15","a":"33","b":"229","metric":"yield"},
+    {"label":"Canola · SK & AB","source":"ca","crop":"16","a":"10","b":"11","metric":"production"},
+    {"label":"Cocoa · West Africa","source":"fao","crop":"661","a":"81","b":"107","metric":"area"},
+    {"label":"Rice · India & Viet Nam","source":"fao","crop":"27","a":"100","b":"237","metric":"yield"}
+  ],
+  "ranges":[10,25],
+  "shortNames":{"fao":{"229":"United Kingdom","231":"United States","215":"Tanzania","236":"Venezuela","19":"Bolivia"}}
+}

@@ -1,16 +1,14 @@
-"""Exercise the built starter at a project subpath in Chromium."""
+"""Use the published project path locally and verify visitors can explore both tables."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import os
 import shutil
 import tempfile
-import sys
 import threading
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from build import build
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -18,76 +16,74 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 
+def exercise(page, url):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    at = page.locator
+    expect(at('#desk')).to_be_visible()
+    expect(at('#nameA')).to_have_text('Canada')
+    expect(at('#nameB')).to_have_text('United Kingdom')
+    expect(at('#graph polyline').first).to_be_visible()
+    page.screenshot(path='browser-checks/comparison.png')
+    at('#metrics [data-id=production]').click()
+    expect(at('#subject')).to_contain_text('metric tonnes')
+    at('#ranges [data-id="10"]').click()
+    at('#previous').click()
+    y = at('#date').inner_text()
+    at('#evidence summary').click()
+    expect(at('#proof')).to_contain_text('Area Code 33')
+    expect(at('#proof')).to_contain_text('5510')
+    assert ('year='+y) in at('#permalink').get_attribute('href')
+    with page.expect_download() as event:
+        at('#export').click()
+    assert 'derived_t_per_ha' in event.value.path().read_text()
+    at('#filter').fill('France')
+    at('#list button').first.click()
+    expect(at('#nameB')).to_have_text('France')
+    page.set_viewport_size({'width':375,'height':860})
+    at('#sources [data-id=ca]').click()
+    expect(at('#nameA')).to_have_text('Saskatchewan')
+    expect(at('#nameB')).to_have_text('Alberta')
+    at('#a').select_option('9')
+    expect(at('#nameA')).to_have_text('Manitoba')
+    at('#metrics [data-id=yield]').click()
+    expect(at('#subject')).to_contain_text('tonnes per hectare')
+    at('#graph').click(position={'x':169,'y':110})
+    selected = at('#date').inner_text()
+    expect(at('#proof')).to_contain_text('9.19.16')
+    page.goto(url+at('#permalink').get_attribute('href'))
+    page.reload()
+    expect(at('#date')).to_have_text(selected)
+    expect(at('#nameA')).to_have_text('Manitoba')
+    at('#highlights button').first.click()
+    page.screenshot(path='browser-checks/phone.png',full_page=True)
+    at('#examples button').nth(2).click()
+    expect(at('#nameA')).to_have_text('Ghana')
+    at('#crop').select_option('560')
+    expect(at('#subject')).to_contain_text('Grapes')
+    at('#surprise').click()
+    expect(at('#subject')).not_to_contain_text('Grapes')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not errors, errors
+
+
 def main():
-    screenshots = ROOT / "browser-checks"
-    screenshots.mkdir(exist_ok=True)
+    (ROOT / 'browser-checks').mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as temporary:
-        shutil.copytree(ROOT / "dist", Path(temporary) / "example-tool")
-        example = Path(temporary) / "preset-fixture"
-        example.mkdir()
-        shutil.copytree(ROOT / "web", example / "web")
-        shutil.copytree(ROOT / "examples/common-pages", example / "common-pages")
-        for name in ("tool.json", "README.md"):
-            shutil.copyfile(ROOT / name, example / name)
-        build(example)
-        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=temporary))
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        shutil.copytree(ROOT/'dist', Path(temporary)/'harvestcompare')
+        server = ThreadingHTTPServer(('127.0.0.1',0), partial(QuietHandler,directory=temporary))
+        threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
-                page = browser.new_page(viewport={"width": 1280, "height": 1000})
-                errors = []
-                page.on("pageerror", lambda error: errors.append(str(error)))
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").input_value() == "Halifax\nLangley\nHalifax\nVancouver"
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert "1 duplicate removed" in page.locator("#status").inner_text()
-                page.locator("#input").fill('<img src=x onerror="alert(1)">\n<img src=x onerror="alert(1)">')
-                assert page.locator("#output").input_value() == '<img src=x onerror="alert(1)">'
-                assert page.locator("img").count() == 0
-                page.locator("#clear").click()
-                assert page.locator("#output").input_value() == ""
-                assert "Paste one item per line" in page.locator("#status").inner_text()
-                page.locator("#sample").click()
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                page.screenshot(path=str(screenshots / "desktop.png"), full_page=True)
-                page.set_viewport_size({"width": 390, "height": 844})
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                assert page.locator("#input").bounding_box()["y"] < 844
-                assert page.locator("#output").input_value() == "Halifax\nLangley\nVancouver"
-                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                page.screenshot(path=str(screenshots / "mobile.png"), full_page=True)
-                page.goto(f"http://127.0.0.1:{server.server_port}/preset-fixture/dist/remove-duplicate-cities/")
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.locator("#input").fill("Surrey\nSurrey\nOttawa")
-                assert page.locator("#output").input_value() == "Surrey\nOttawa"
-                page.get_by_role("button", name="Restore example").click()
-                assert page.locator("#output").input_value() == "Vancouver\nHalifax\nCharlottetown"
-                page.goto(f"http://127.0.0.1:{server.server_port}/example-tool/")
-                for mode in ("light", "dark"):
-                    page.emulate_media(color_scheme=mode)
-                    for theme in ("forest", "clay", "orchid", "lagoon", "cobalt"):
-                        ratios = page.evaluate("""theme => {
-                          document.documentElement.dataset.theme = theme;
-                          function luminance(rgb) {
-                            const values = rgb.match(/[0-9]+/g).slice(0,3).map(n => n/255)
-                              .map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
-                            return .2126*values[0]+.7152*values[1]+.0722*values[2];
-                          }
-                          return [['body','body'],['#status','section'],['#input','#input'],['#sample','#sample']]
-                            .map(([fg,bg]) => {
-                              const a=luminance(getComputedStyle(document.querySelector(fg)).color);
-                              const b=luminance(getComputedStyle(document.querySelector(bg)).backgroundColor);
-                              return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
-                            });
-                        }""", theme)
-                        assert min(ratios) >= 4.5, (theme, mode, ratios)
-                assert not errors, errors
+                browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+                page = browser.new_page(viewport={'width':1260,'height':1120})
+                exercise(page,f'http://127.0.0.1:{server.server_port}/harvestcompare/')
                 browser.close()
-            print("Browser checks passed: project subpath, sample, clear, safe text and mobile layout")
         finally:
             server.shutdown()
+            server.server_close()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

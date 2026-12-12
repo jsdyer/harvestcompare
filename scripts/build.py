@@ -72,7 +72,7 @@ def is_coolcode(tool):
             and tool["source"].rstrip("/") == f"https://github.com/jsdyer/{slug}")
 
 
-def render_page(page, tool, asset_prefix):
+def render_page(page, tool, asset_prefix, datasets=()):
     page = page.replace("{{ASSET_PREFIX}}", asset_prefix)
     for token, key in {"TITLE": "title", "DESCRIPTION": "description", "TOOL_ID": "id", "SOURCE_URL": "source"}.items():
         placeholder = "{{" + token + "}}"
@@ -93,7 +93,7 @@ def render_page(page, tool, asset_prefix):
         page = page.replace(placeholder, markup if on_coolcode else "")
     if re.search(r"\{\{[A-Z_]+\}\}", page):
         raise ValueError("Unresolved template placeholder in web/index.html")
-    return add_search_metadata(page, tool)
+    return add_search_metadata(page, tool, category="EducationalApplication", datasets=datasets)
 
 
 def build(root=ROOT):
@@ -109,13 +109,40 @@ def build(root=ROOT):
         shutil.copytree(web, stage)
         index = stage / "index.html"
         page = index.read_text(encoding="utf-8")
+        datasets = []
+        if tool["id"] == "harvestcompare":
+            catalog = json.loads((stage / "data/index.json").read_text())
+            for source, title, url, terms in [
+                ("fao", "FAOSTAT crops and livestock products", "https://www.fao.org/faostat/en/#data/QCL",
+                 "https://www.fao.org/contact-us/terms/db-terms-of-use/"),
+                ("ca", "Statistics Canada principal field crops", "https://doi.org/10.25318/3210035901-eng",
+                 "https://www.statcan.gc.ca/en/terms-conditions/open-licence")
+            ]:
+                info = catalog[source]
+                datasets.append({
+                    "@type": "Dataset", "@id": url, "name": title, "url": url,
+                    "description": "Crop production in metric tonnes and harvested area in hectares.",
+                    "license": terms, "dateModified": info["edition"],
+                    "temporalCoverage": f"{info['first']}/{info['last']}",
+                })
+            wheat = json.loads((stage / "data/fao-15.json").read_text())
+            points = {p: {y:(t,h) for y,t,h,*_ in wheat[p] if t is not None and h} for p in ["33","229"]}
+            year = max(points["33"].keys() & points["229"].keys())
+            t, ha = points["33"][year]
+            t2, ha2 = points["229"][year]
+            example = (f"In {year}, Canada harvested {t:,} tonnes of wheat over {ha:,} hectares "
+                       f"({t/ha:.2f} t/ha), compared with {t2:,} tonnes over {ha2:,} hectares "
+                       f"in the United Kingdom ({t2/ha2:.2f} t/ha). "
+                       '<a href="https://www.fao.org/faostat/en/#data/QCL">FAOSTAT QCL</a>, '
+                       'item 15, area codes 33 and 229, elements 5510 and 5312.')
+            page = page.replace("<!-- harvest-example -->", example)
         common = read_common_pages(root)
         links = ' · '.join(f'<a href="./{entry["slug"]}/">{escape(entry["title"])}</a>' for entry in common)
         marker = "<!-- common-use-links -->"
         if common and marker not in page:
             raise ValueError("Add the common-use-links marker to the main page")
         page = page.replace(marker, f'<nav aria-label="Common uses">{links}</nav>' if common else "")
-        index.write_text(render_page(page, tool, "./"), encoding="utf-8")
+        index.write_text(render_page(page, tool, "./", datasets), encoding="utf-8")
         for entry in common:
             directory = stage / entry["slug"]
             if directory.exists():
