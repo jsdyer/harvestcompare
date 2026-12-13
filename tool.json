@@ -1,7 +1,7 @@
 {
   "id": "harvestcompare",
   "title": "Harvest Compare",
-  "description": "Compare crop yields, harvested area and production over time across countries or Canadian provinces.",
+  "description": "Compare yields across generations and places. Explore Canadian crop maps year by year, down to a single location.",
   "category": "explorers",
   "tags": [
     "agriculture",
@@ -11,7 +11,10 @@
     "farm production",
     "harvested area",
     "FAOSTAT",
-    "Statistics Canada"
+    "Statistics Canada",
+    "crop maps",
+    "Annual Crop Inventory",
+    "crop rotation"
   ],
   "icon": "chart-no-axes-combined",
   "url": "/harvestcompare/",
@@ -19,8 +22,8 @@
   "hosting": "project",
   "access": "browser",
   "data_info": {
-    "mode": "snapshot",
-    "detail": "Annual FAOSTAT crop records and Statistics Canada field crop estimates are checked weekly.",
+    "mode": "mixed",
+    "detail": "Weekly FAOSTAT and Statistics Canada checks, saved Canadian crop maps and optional live place and map lookups.",
     "probes": [
       {
         "label": "Crops checked",

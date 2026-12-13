@@ -5,12 +5,27 @@ By Jeffrey Dyer
 [Open the harvest chart](https://coolcode.ca/harvestcompare/)
 
 <!-- coolcode:guide -->
-Compare Canadian and British wheat in 2024. Canada grew more wheat, while the United Kingdom harvested more tonnes per hectare. Switch to Canada to explore provinces, then tap a peak or a steep decline to inspect the year.
+Follow one spot near Langley through the annual crop maps, then compare Saskatchewan and Alberta canola across two generations. See how much of the change in production came with differences in yield and harvested area.
 <!-- /coolcode:guide -->
 
 Choose a crop, two places and a measure. Tap or drag on the chart, use the year slider with the keyboard, or jump to a peak or the largest percentage fall between consecutive years in the displayed period. The range buttons count back from the most recent available year for either place. Latest pair jumps to the last year both have a figure. Select a name in the ranked table to replace one place. A crop or measure change can replace an unavailable choice with one that has data. The initial alternatives favour recent reporters with high production. Shuffle picks another crop.
 
 Check the numbers shows the source identifiers and quality flags, the yield calculation and a linked table of every year. The CSV has both places, all available years, tonnes, hectares, calculated yields, source flags and attribution. Link to this year restores the choices against the latest saved edition. An official revision can change the value shown in a link. Earlier snapshots remain available in Git history.
+
+## Generations
+
+[Compare Saskatchewan and Alberta canola](https://coolcode.ca/harvestcompare/#view=generations&source=ca&crop=16&a=10&b=11&years=10&then=1990&now=2015). Use any two equal, nonoverlapping periods that fit the saved series. Try windows starting 25 years apart, or compare the first and last periods. Periods may have incomplete coverage. Open the year lists below each comparison and check the original flags in the annual input download.
+
+For each place and period, keep years with a production observation and positive harvested hectares. Use those same observations for annual mean production, annual mean hectares and yield (total tonnes divided by total hectares). Changes are percentages of the earlier value. A zero starting value gives no percentage. Each metric uses a common bar scale across the selected places. These changes alone cannot identify a cause.
+
+## Canadian crop maps
+
+[Try the Langley map](https://coolcode.ca/harvestcompare/#view=fields&area=langley). Tap a sample, use the arrow keys or press Play to cycle through available years. Shift + an arrow moves ten cells. The opening sample favours changing classes inside areas with several adjacent samples of the same class. It is an example, not a random or representative sample. The search accepts a Canadian place name or a latitude and negative longitude. Change the width and recenter on a cell for a different area. Save history downloads the selected point, the inventory class and its source URL by year.
+
+- [Agriculture and Agri-Food Canada Annual Crop Inventory](https://open.canada.ca/data/en/dataset/ba2645d5-4458-414d-b196-6303ac06c1c9) provides the [year-specific services](https://agriculture.canada.ca/imagery-images/rest/services/annual_crop_inventory) and [class legend](https://agriculture.canada.ca/atlas/data_donnees/annualCropInventory/supportdocument_documentdesupport/aci_crop_classifications_iac_classifications_des_cultures.csv). Adapted under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada). No endorsement is implied.
+- [Natural Resources Canada Geoname Service](https://natural-resources.canada.ca/maps-tools-publications/maps/geographical-names-canada/geoname-service-api) provides official place candidates from the Canadian Geographical Names Database. Requests use `https://geogratis.gc.ca/services/geoname/en/geonames.json` with a name and result count. Search coordinates refer to a place, often its centre. Move the marker outside developed areas to find crops.
+- Each area samples the same 256 × 256 Web Mercator grid across years using nearest-neighbour classification, without applying a colour transformation. The field model checks 8-bit uncompressed TIFF dimensions, compression, extent and tiles before showing values. Width is approximate at the map centre. Sample spacing is distinct from sensor resolution. Selecting a smaller area cannot recover detail absent from the source. No-data, unavailable grids and unknown class codes remain distinct. Coverage varies by year, especially outside the Prairies in 2009 and 2010. A classified pixel is not a farm boundary or proof of a planting decision.
+- The live view reads one small raster per inventory year, with at most three in flight, only on explicit custom map requests. Subsequent cell and year selections operate locally. The annual chart can be used without the live services.
 
 ## Examples
 
@@ -37,9 +52,13 @@ These examples describe the initial edition. The current chart and export carry 
 
 ## Privacy
 
-The browser downloads the crop file from CoolCode. Place searches stay in the tab. Choices in the URL fragment are included in links you share. No API calls to publishers originate from the browser unless you follow a source link. CoolCode supplies its shared search bar and [visit counter](https://coolcode.ca/about/#our-commitments). There is no advertising or sign-in.
+The annual charts, generation comparisons and saved map examples use local data from CoolCode. Their selections may appear in the link after the #. A submitted map name goes to Natural Resources Canada. Selecting a place, submitting coordinates or recentering sends the bounding box to Agriculture and Agri-Food Canada. These requests omit credentials and referrers. Custom map locations stay out of shared links. A history CSV includes sample coordinates and source URLs. Use public places. CoolCode supplies its shared search bar and [visit counter](https://coolcode.ca/about/#our-commitments). There is no advertising or sign-in.
 
 ## Expand or customize
+
+To add a saved field area, append a record to `fields.examples` in `web/config.json` with a unique lowercase ID, name, latitude, longitude and map width in kilometres. For example, use `{"id":"winkler","name":"West of Winkler, MB","lat":49.18,"lon":-98.05,"km":8}`. Edit `fields.widths` to offer other widths between 1 and 128 km. A new example must have useful inventory coverage. The interactive search does not require a saved example.
+
+The existing weekly refresh checks the official list of years, licence and legend, and downloads any new years for saved areas before publishing. Old rasters with the same request URL are retained with their original capture dates. To check the inventory independently run `node scripts/fields.mjs`. Set `RECHECK_FIELDS=1` to retrieve earlier grids again if the publisher revises them. Compare the outputs and run the tests before committing. Layer and legend data are stored in `web/data/fields*.json`. No additional secret, schedule or server component is required.
 
 New crops or places in the same source tables appear automatically. To add a starting comparison, open [web/config.json](web/config.json) and append an object to examples using the source, crop ID, and two place IDs from [web/data/index.json](web/data/index.json). Use a metric of yield, production or area. For example, add this entry for maize in Brazil and the US.
 

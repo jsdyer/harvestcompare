@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="{{DESCRIPTION}}">
-  <title>Compare crop yields by country or Canadian province · CoolCode</title>
+  <title>Compare crop yields and explore Canadian crop maps · CoolCode</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
@@ -22,7 +22,12 @@
     <noscript>Enable JavaScript to choose a crop and explore the data. <!-- harvest-example --></noscript>
     <p id="notice" role="status">Opening the latest saved harvest…</p>
     <section id="desk" hidden aria-label="Crop comparison">
-      <div class="chooser">
+      <div id="views" class="switch" role="group" aria-label="Harvest views">
+        <button data-id="chart" aria-pressed="true">Annual chart</button>
+        <button data-id="generations" aria-pressed="false">Generations</button>
+        <button data-id="fields" aria-pressed="false">Crop maps</button>
+      </div>
+      <div class="chooser" id="settings">
         <div class="topline">
           <div class="switch" aria-label="Dataset" role="group" id="sources">
             <button data-id="fao">World</button><button data-id="ca">Canada</button>
@@ -36,6 +41,27 @@
           <label><span class="mark b"></span><span id="blabel">Second country</span><select id="b"></select></label>
         </div>
       </div>
+      <section class="panel" id="generations" hidden aria-labelledby="gen-title">
+        <h2 id="gen-title">Harvests across generations</h2>
+        <p id="gen-range"></p>
+        <div id="eras" class="fields">
+          <label>Years per period<select id="duration"></select></label>
+          <label>Earlier period<select id="then"></select></label>
+          <label>Later period<select id="now"></select></label>
+        </div>
+        <div class="examples" id="shortcuts">
+          <button id="generation">25 years apart</button>
+          <button id="bookends">First and last periods</button>
+        </div>
+        <div id="gen-cards" aria-live="polite"></div>
+        <div class="row"><a id="gen-link">Link to this comparison</a><button id="gen-csv">Download annual inputs ↓</button></div>
+        <details><summary>How the comparison works</summary>
+          <p>For each place, we use only years with both a production figure and a positive harvested area. Missing years are skipped. Check the year counts before comparing the averages.</p>
+          <p>Mean annual production and area use the same years. Yield divides total tonnes by total harvested hectares across those years, giving more weight to years with larger harvest areas. Changes are relative to the earlier period. A zero baseline has no percentage change.</p>
+          <p>Twenty-five years is one illustration of a generation. Change either period to match the farming history you want to explore.</p>
+        </details>
+      </section>
+      <div id="annual">
       <div class="panel">
         <div class="topline">
           <div id="metrics" role="group" class="switch" aria-label="Measure">
@@ -70,8 +96,9 @@
           <div id="series"></div>
         </details>
       </div>
+      </div>
       <div class="examples" id="examples" aria-label="More comparisons"></div>
-      <section class="leaderboard">
+      <section class="leaderboard" id="leaders">
         <h2 id="rankTitle"></h2>
         <p id="rankHint"></p>
         <div class="row">
@@ -86,10 +113,66 @@
         <p>Harvest years, crop varieties and reporting practices can differ. A higher yield alone does not explain the effect of weather or farming methods. Compare within one source at a time.</p>
         <p id="attribution"></p>
         <p id="checked"></p>
-        <p>CoolCode serves the saved crop file. Place and year choices stay in the link after the #. Anyone you share the link with can see them. No searches go to the publishers.</p>
+        <p>CoolCode serves the saved crop file. Place and year choices stay in the link after the #. Anyone you share the link with can see them. Only the Crop maps view offers external lookups.</p>
       </aside>
+      <section id="fields-map" hidden aria-labelledby="field-title">
+        <div class="chooser">
+          <h2 id="field-title">What grew here?</h2>
+          <div id="lookup-controls">
+            <label>Saved areas<select id="regions"><option value="" disabled>Custom area</option></select></label>
+            <button id="open-search" aria-expanded="false" aria-controls="search-panel">Find another place or coordinates</button>
+          </div>
+          <div id="search-panel" hidden>
+          <form id="locate">
+            <label>Canadian place or coordinates<input type="search" placeholder="Winkler or 49.2, -97.9" id="query" maxlength="100" required></label>
+            <label>Map width<select id="scale"></select></label>
+            <button>Look up</button>
+          </form>
+          <small>Use public locations. Place names go to Natural Resources Canada. Loading a custom map sends its bounds to Agriculture and Agri-Food Canada. Saved examples stay on CoolCode.</small>
+          <div id="found"></div>
+          </div>
+          <div role="status" id="field-status"></div>
+        </div>
+        <div class="panel" id="field-results">
+          <div class="topline">
+            <h2 id="map-place"></h2>
+            <button id="change-spot">Find a changing spot</button>
+          </div>
+          <div class="map-layout">
+            <div>
+              <div class="strip">
+                <button id="play" aria-label="Play years">Play</button>
+                <label for="map-year" id="map-date"></label>
+                <input type="range" id="map-year" aria-label="Crop map year" step="1">
+              </div>
+              <div id="grid-wrap"><canvas width="256" height="256" id="grid" tabindex="0" aria-label="Crop map. Click or use arrow keys to move the marker. Hold Shift for ten cells."></canvas><i id="marker"></i></div>
+              <p id="extent"></p>
+              <div class="row" id="move-controls">
+                <label>Width<select id="zoom"></select></label>
+                <button id="focus-map">Recenter here</button>
+              </div>
+              <small id="zoom-note">Recentering sends the new bounds to Agriculture and Agri-Food Canada.</small>
+              <details id="legend"><summary>Map colours and sample shares</summary><div id="classes"></div></details>
+            </div>
+            <div id="point-history">
+              <div aria-live="polite"><strong id="classification"></strong><span id="position"></span></div>
+              <p id="observed"></p>
+              <div id="chronology"></div>
+              <p id="capture"></p>
+              <div class="row" id="map-actions"><a id="map-link">Link to this spot</a><button id="map-csv">Save history ↓</button></div>
+            </div>
+          </div>
+        </div>
+        <aside id="map-source">
+          <h2>Reading the map</h2>
+          <p>These satellite classifications are estimates. A colour change could reflect classification error. Each square represents a sample, and farm boundaries are unknown. Yield and production are available separately in the annual chart.</p>
+          <p>Coverage varies by region and year. Early maps concentrate on the Prairies. Grey cells lack a classification. The legend shows shares of all sample cells in this view.</p>
+          <p>Adapted from Agriculture and Agri-Food Canada’s <a href="https://open.canada.ca/data/en/dataset/ba2645d5-4458-414d-b196-6303ac06c1c9">Annual Crop Inventory</a> · <a id="legend-source">Class codes</a> · <a href="https://natural-resources.canada.ca/maps-tools-publications/maps/geographical-names-canada/geoname-service-api">NRCan Geoname Service</a> · <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.</p>
+          <p id="field-checked"></p>
+        </aside>
+      </section>
     </section>
-    <details class="downloads">
+    <details class="downloads" id="downloads">
       <summary>Original data files for both sources</summary>
       <p>Each ZIP contains the full source table. Choose production in metric tonnes and harvested area in hectares. Use the CSV button above for the two places in your chart.</p>
       <!-- crop-downloads -->

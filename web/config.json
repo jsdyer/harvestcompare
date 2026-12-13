@@ -6,5 +6,15 @@
     {"label":"Rice · India & Viet Nam","source":"fao","crop":"27","a":"100","b":"237","metric":"yield"}
   ],
   "ranges":[10,25],
-  "shortNames":{"fao":{"229":"United Kingdom","231":"United States","215":"Tanzania","236":"Venezuela","19":"Bolivia"}}
+  "shortNames":{"fao":{"229":"United Kingdom","231":"United States","215":"Tanzania","236":"Venezuela","19":"Bolivia"}},
+  "fields": {
+    "widths":[2,4,8,16,32,64],
+    "examples":[
+      {"id":"langley","name":"Langley, BC","lat":49.071,"lon":-122.508,"km":8},
+      {"id":"saskatoon","name":"South of Saskatoon, SK","lat":51.917,"lon":-106.579,"km":16},
+      {"id":"morris","name":"Morris, MB","lat":49.344,"lon":-97.43,"km":16},
+      {"id":"hyacinthe","name":"Saint-Hyacinthe, QC","lat":45.61,"lon":-72.88,"km":8},
+      {"id":"kensing","name":"Kensington, PE","lat":46.426,"lon":-63.659,"km":8}
+    ]
+  }
 }

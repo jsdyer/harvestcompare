@@ -166,6 +166,8 @@ def main():
         stamp = datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
         save(folder / 'index.json', sources)
         save(folder / 'status.json', dict(checked_at=stamp, records=sum(s['records'] for s in sources.values())))
+        # Reuse historical map layers, check the official year list and stage new years before publishing.
+        subprocess.run(['node', str(ROOT / 'scripts/fields.mjs'), str(folder)], check=True)
         old = work / 'old'
         if dest.exists():
             dest.rename(old)

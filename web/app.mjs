@@ -1,5 +1,43 @@
 import {choices, csv, extent, milestones, query, ranking, relative, selectPair, units, value} from './model.mjs';
 import {chart} from './chart.mjs';
+import {fields} from './fields.mjs';
+import {generations} from './generations.mjs';
+
+let view='chart', periodPreset={}, mapPreset={}, maps;
+function parseView(){
+  const params=Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  view=['generations','fields'].includes(params.view)?params.view:'chart';
+  periodPreset=params;
+  mapPreset=params;
+}
+function saveHash(url){
+  clearTimeout(linkTimer);
+  if(location.hash!==url)history.replaceState(null,'',url);
+  return url;
+}
+function renderView(){
+  clearTimeout(linkTimer);
+  choiceGroup('views',view);
+  $('annual').hidden=$('leaders').hidden=view!=='chart';
+  $('generations').hidden=view!=='generations';
+  $('fields-map').hidden=view!=='fields';
+  for(const id of ['settings','examples','about','downloads'])$(id).hidden=view==='fields';
+  if(view==='fields'){
+    saveHash('#view=fields');
+    maps.open(mapPreset);
+    mapPreset={};
+    return;
+  }
+  maps.pause();
+  if(view==='generations'){
+    generations({pair,display,format,crop,preset:periodPreset,share(settings){
+      periodPreset=settings;
+      return saveHash(hash(state)+'&'+new URLSearchParams({view,...settings}));
+    }});
+  }else{
+    draw();setYear(state.year);
+  }
+}
 
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat('en-CA',{maximumFractionDigits:3});
@@ -140,9 +178,8 @@ async function load(wanted) {
   $('desk').hidden = false;
   $('desk').removeAttribute('aria-busy');
   selections();
-  draw();
   table();
-  setYear(state.year);
+  renderView();
 }
 
 function draw() {
@@ -294,6 +331,16 @@ function choosePlace(side,id) {
   return load({...state,...change});
 }
 function bind() {
+  maps=fields(config.fields,settings=>{
+    if(view==='fields')return saveHash('#'+new URLSearchParams({view,...settings}));
+  });
+  for(const button of $('views').children)button.onclick=()=>{
+    if(button.dataset.id===view)return;
+    view=button.dataset.id;
+    history.pushState(null,'',view==='chart'?hash(state):view==='fields'?'#view=fields':hash(state)+'&view=generations');
+    renderView();
+  };
+  $('gen-csv').onclick=()=>$('export').click();
   $('examples').append(node('strong','Try'));
   for (const spec of config.examples) {
     const button = node('button',spec.label);
@@ -346,14 +393,18 @@ function bind() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
-  window.addEventListener('hashchange', () => load(query(location.hash,sources,config)));
+  window.addEventListener('hashchange', () => {
+    parseView();
+    load(query(location.hash,sources,config));
+  });
   new ResizeObserver(() => {
-    if (graph && !$('desk').hidden) { draw(); graph.select(state.year); }
+    if (view==='chart' && graph && !$('desk').hidden) { draw(); graph.select(state.year); }
   }).observe($('graph'));
 }
 
 async function init() {
   [sources, config, status] = await Promise.all(['data/index.json','config.json','data/status.json'].map(fetchData));
+  parseView();
   bind();
   await load(query(location.hash,sources,config));
 }
