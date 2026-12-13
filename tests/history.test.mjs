@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {area,decode,urlFor,unpack,point,N,dominant,changingSample} from '../web/field-model.mjs';
+import {area,decode,urlFor,unpack,point,N,dominant,changingSample,compareCells} from '../web/field-model.mjs';
 import {bounds,period,windows} from '../web/period-model.mjs';
 
 const json=path=>JSON.parse(readFileSync(new URL('../web/'+path,import.meta.url)));
@@ -52,4 +52,11 @@ test('national coordinate handling and map alignment reject invalid inputs',()=>
  assert.throws(()=>area(NaN,-80,20));assert.throws(()=>unpack('AQE='));
  assert.throws(()=>decode(new ArrayBuffer(70),bounds));
  assert.throws(()=>urlFor('2009/other',bounds));
+});
+
+test('match only mapped years across both sampling grids',()=>{
+  const a=new Map([[2010,0],[2011,123],[2012,140],[2013,0],[2014,255],[2015,19]]);
+  const b=new Map([[2010,0],[2011,134],[2012,140],[2013,131],[2014,255],[2015,19],[2016,101]]);
+  assert.deepEqual(compareCells([...b.keys()],a,b),{shared:3,matches:2});
+  assert.deepEqual(compareCells([2010,2013,2014,2016],a,b),{shared:0,matches:0});
 });

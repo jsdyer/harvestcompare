@@ -145,7 +145,7 @@
                 <label for="map-year" id="map-date"></label>
                 <input type="range" id="map-year" aria-label="Crop map year" step="1">
               </div>
-              <div id="grid-wrap"><canvas width="256" height="256" id="grid" tabindex="0" aria-label="Crop map. Click or use arrow keys to move the marker. Hold Shift for ten cells."></canvas><i id="marker"></i></div>
+              <div id="grid-wrap"><canvas width="256" height="256" id="grid" tabindex="0" aria-label="Crop map. Click or use arrow keys to move the marker. Hold Shift for ten cells."></canvas><i id="fixed" hidden></i><i id="marker"></i></div>
               <p id="extent"></p>
               <div class="row" id="move-controls">
                 <label>Width<select id="zoom"></select></label>
@@ -157,6 +157,12 @@
             <div id="point-history">
               <div aria-live="polite"><strong id="classification"></strong><span id="position"></span></div>
               <p id="observed"></p>
+              <div id="pin-tools">
+                <button id="pin">Pin this spot to compare</button>
+                <button id="unpin" hidden>Clear pin</button>
+              </div>
+              <p id="pinned" role="status"></p>
+              <div id="pair-head" hidden><b>Year</b><b>Pinned ◇</b><b>Selected ○</b></div>
               <div id="chronology"></div>
               <p id="capture"></p>
               <div class="row" id="map-actions"><a id="map-link">Link to this spot</a><button id="map-csv">Save history ↓</button></div>
@@ -166,6 +172,7 @@
         <aside id="map-source">
           <h2>Reading the map</h2>
           <p>These satellite classifications are estimates. A colour change could reflect classification error. Each square represents a sample, and farm boundaries are unknown. Yield and production are available separately in the annual chart.</p>
+          <p>Pin a location, then move the circle or load another area. A diamond marks your pin on the same map. Matching years compare inventory codes where both spots had a mapped class, including non-crop classes. Spot pairs from the saved maps can be shared. Custom spots stay out of shared links. A CSV includes both sample locations when comparing.</p>
           <p>Coverage varies by region and year. Early maps concentrate on the Prairies. Grey cells lack a classification. The legend shows shares of all sample cells in this view.</p>
           <p>Adapted from Agriculture and Agri-Food Canada’s <a href="https://open.canada.ca/data/en/dataset/ba2645d5-4458-414d-b196-6303ac06c1c9">Annual Crop Inventory</a> · <a id="legend-source">Class codes</a> · <a href="https://natural-resources.canada.ca/maps-tools-publications/maps/geographical-names-canada/geoname-service-api">NRCan Geoname Service</a> · <a href="https://open.canada.ca/en/open-government-licence-canada">Open Government Licence – Canada</a>.</p>
           <p id="field-checked"></p>

@@ -5,12 +5,14 @@ By Jeffrey Dyer
 [Open the harvest chart](https://coolcode.ca/harvestcompare/)
 
 <!-- coolcode:guide -->
-Follow one spot near Langley through the annual crop maps, then compare Saskatchewan and Alberta canola across two generations. See how much of the change in production came with differences in yield and harvested area.
+Pin a spot near Langley on Crop maps and switch to Morris, Manitoba. Compare the two classifications in every shared year, then compare Saskatchewan and Alberta canola across two generations. See how much of the change in production came with differences in yield and harvested area.
 <!-- /coolcode:guide -->
 
 Choose a crop, two places and a measure. Tap or drag on the chart, use the year slider with the keyboard, or jump to a peak or the largest percentage fall between consecutive years in the displayed period. The range buttons count back from the most recent available year for either place. Latest pair jumps to the last year both have a figure. Select a name in the ranked table to replace one place. A crop or measure change can replace an unavailable choice with one that has data. The initial alternatives favour recent reporters with high production. Shuffle picks another crop.
 
 Check the numbers shows the source identifiers and quality flags, the yield calculation and a linked table of every year. The CSV has both places, all available years, tonnes, hectares, calculated yields, source flags and attribution. Link to this year restores the choices against the latest saved edition. An official revision can change the value shown in a link. Earlier snapshots remain available in Git history.
+
+[Compare Langley and Morris](https://coolcode.ca/harvestcompare/#view=fields&area=morris&cell=39040&mapYear=2025&pinArea=langley&pinCell=11880). Pin any sample to retain that spot while exploring the same map, another saved area or a custom query. The CSV includes both positions. Years lacking either classification are excluded from the match count. The match compares all map classes, including non-crop classes. Custom comparisons stay out of the URL.
 
 ## Generations
 

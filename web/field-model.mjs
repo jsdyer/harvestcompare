@@ -86,3 +86,15 @@ export function changingSample(frames) {
   }
   return index;
 }
+
+// A year without both classifications is absent from the denominator.
+export function compareCells(years, here, reference){
+  let shared=0, matches=0;
+  for(const year of years){
+    const a=here.get(year),b=reference.get(year);
+    if(!known(a)||!known(b))continue;
+    shared++;
+    if(a===b)matches++;
+  }
+  return {shared,matches};
+}

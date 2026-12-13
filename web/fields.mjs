@@ -1,4 +1,4 @@
-import {area, point, N, decode, urlFor, unpack, dominant, changingSample, known} from './field-model.mjs';
+import {area, point, N, decode, urlFor, unpack, dominant, changingSample, known, compareCells} from './field-model.mjs';
 const $=id=>document.getElementById(id);
 const provinces={10:'NL',11:'PE',12:'NS',13:'NB',24:'QC',35:'ON',46:'MB',47:'SK',48:'AB',59:'BC',60:'YT',61:'NT',62:'NU'};
 const clamp=n=>Math.min(N-1,Math.max(0,n));
@@ -22,7 +22,7 @@ async function get(url,signal,binary=false) {
 export function fields(config,share){
   const canvas=$('grid'),ctx=canvas.getContext('2d',{alpha:false});
   const cache=new Map();
-  let cycle, region, frames, bounds, years, legend, mapYear, marker, timer, placeRequest;
+  let pinned, cycle, region, frames, bounds, years, legend, mapYear, marker, timer, placeRequest;
   const label=code=>legend[code]?.[0]??('Unlisted class '+code);
   const color=code=>legend[code]?.[1]??'#999999';
   const status=text=>$('field-status').textContent=text;
@@ -32,13 +32,45 @@ export function fields(config,share){
   }
   function save(){
     // Keep custom locations private, including on accidental link shares.
-    const url=share(region.id ? {area:region.id,cell:marker,mapYear} : {});
-    $('map-link').hidden=!region.id;
-    if(region.id&&url)$('map-link').href=url;
+    const shareable=region.id&&(!pinned||pinned.region.id);
+    const pair=pinned?{pinArea:pinned.region.id,pinCell:pinned.cell}:{};
+    const url=share(shareable ? {area:region.id,cell:marker,mapYear,...pair} : {});
+    const link=$('map-link');
+    link.hidden=!shareable;
+    link.textContent=pinned?'Link to both spots':'Link to this spot';
+    if(shareable&&url)link.href=url;
+    else link.removeAttribute('href');
   }
   function swatch(code){
     const dot=element('i');dot.className='tile';
     dot.style.backgroundColor=color(code);return dot;
+  }
+  const validCell=value=>/^\d{1,5}$/.test(value)&&+value<N*N;
+  function snapshot(region,cell,bounds,frames){
+    const codes=new Map(years.map(y=>[y,frames.get(y)?.grid[cell]]));
+    const [lat,lon]=point(bounds,cell%N,Math.floor(cell/N));
+    return {region,cell,bounds,codes,lat,lon};
+  }
+  $('pin').onclick=()=>{stop();pinned=snapshot(region,marker,bounds,frames);inspect();};
+  $('unpin').onclick=()=>{pinned=null;inspect();$('pin').focus();};
+  function compare(history){
+    history.classList.toggle('paired',!!pinned);
+    $('unpin').hidden=$('pair-head').hidden=!pinned;
+    $('pin').textContent=pinned?'Move pin here':'Pin this spot to compare';
+    $('fixed').hidden=true;
+    $('pinned').textContent='';
+    if(!pinned)return;
+    const {cell,region:other,lat,lon}=pinned;
+    const same=region.lat===other.lat&&region.lon===other.lon&&region.km===other.km;
+    if(same){
+      $('fixed').hidden=false;
+      $('fixed').style.left=(cell%N+.5)/N*100+'%';
+      $('fixed').style.top=(Math.floor(cell/N)+.5)/N*100+'%';
+    }
+    const {shared,matches}=compareCells(years,snapshot(region,marker,bounds,frames).codes,pinned.codes);
+    const msg=same&&cell===marker?'Choose a second spot on the map, try Find a changing spot or select another area.':
+      shared?'Same class in '+matches+' of '+shared+' years mapped at both spots. An equals sign marks a match.':'No years mapped at both spots.';
+    $('pinned').textContent='Pinned · '+other.name+' · '+lat.toFixed(5)+'° N, '+(-lon).toFixed(5)+'° W. '+msg;
   }
   function inspect(){
     const col=marker%N,row=Math.floor(marker/N),[lat,lon]=point(bounds,col,row);
@@ -48,7 +80,7 @@ export function fields(config,share){
     const selected=frames.get(mapYear);
     $('classification').textContent=mapYear+' · '+(selected?label(selected.grid[marker]):'No map loaded');
     const history=$('chronology');
-    history.replaceChildren();
+    history.replaceChildren();compare(history);
     const identified=[];
     for(const y of years){
       const f=frames.get(y),code=f?.grid[marker];
@@ -57,7 +89,17 @@ export function fields(config,share){
       item.dataset.year=y;
       item.setAttribute('aria-pressed',String(y===mapYear));
       if(known(code))identified.push(code);
-      item.append(element('b',y),swatch(code),element('span',f?label(code):'Unavailable'));
+      item.append(element('b',y));
+      if(pinned){
+        const ref=pinned.codes.get(y);
+        for(const value of [ref,code]){
+          const cell=element('span');
+          cell.append(swatch(value),value==null?'Unavailable':label(value));
+          item.append(cell);
+        }
+        item.classList.toggle('match',known(ref)&&ref===code);
+        item.setAttribute('aria-label',y+' · Pinned '+(ref==null?'unavailable':label(ref))+' · Selected '+(f?label(code):'unavailable'));
+      }else item.append(swatch(code),element('span',f?label(code):'Unavailable'));
       history.append(item);
     }
     $('observed').textContent=identified.length?
@@ -101,9 +143,21 @@ export function fields(config,share){
     $('regions').value=spec.id||'';
     $('extent').textContent='North up · about '+spec.km+' km across · samples about '+Math.round(spec.km*1000/N)+' m apart';
     marker=spec.id?changingSample([...frames.values()].map(f=>f.grid)):(N/2)*(N+1);
-    if(/^\d{1,5}$/.test(options.cell)&&+options.cell<N*N)marker=+options.cell;
+    if(validCell(options.cell))marker=+options.cell;
     const latest=years.findLast(y=>frames.has(y)&&frames.get(y).grid.some(known))??Math.max(...frames.keys());
     draw(frames.has(+options.mapYear)?+options.mapYear:latest);
+  }
+  async function saved(spec,signal){
+    const extent=area(spec.lat,spec.lon,spec.km);
+    const records=cache.get(spec.id)??await get('./data/fields-'+spec.id+'.json',signal);
+    cache.set(spec.id,records);
+    const data=new Map();
+    for(const y of years){
+      const row=records[y];
+      if(row.url!==urlFor(y,extent))throw Error('Check example');
+      data.set(y,{grid:unpack(row.grid),captured:row.captured});
+    }
+    return data;
   }
   async function load(spec,options={}){
     stop();
@@ -117,12 +171,13 @@ export function fields(config,share){
       const extent=area(spec.lat,spec.lon,spec.km);
       if(spec.id){
         status('Opening saved maps…');
-        const records=cache.get(spec.id)??await get('./data/fields-'+spec.id+'.json',signal);
-        cache.set(spec.id,records);
-        for(const y of years){
-          const row=records[y];
-          if(row.url!==urlFor(y,extent))throw Error('Check example');
-          data.set(y,{grid:unpack(row.grid),captured:row.captured});
+        for(const [y,row] of await saved(spec,signal))data.set(y,row);
+        if(options.area){
+          const ref=config.examples.find(s=>s.id===options.pinArea);
+          const restore=ref&&validCell(options.pinCell);
+          const other=restore?(ref===spec?data:await saved(ref,signal)):null;
+          if(signal.aborted)return;
+          pinned=restore?snapshot(ref,+options.pinCell,area(ref.lat,ref.lon,ref.km),other):null;
         }
         status('Tap a spot to see its history. Use the arrow keys to move one cell at a time.');
       }else{
@@ -208,11 +263,14 @@ export function fields(config,share){
   }
   $('map-csv').onclick=()=>{
     const [lat,lon]=point(bounds,marker%N,Math.floor(marker/N)).map(n=>n.toFixed(5));
-    const rows=['year,latitude,longitude,approx_width_km,class_code,AAFC_Annual_Crop_Inventory,source'];
+    const rows=['year,latitude,longitude,approx_width_km,class_code,AAFC_Annual_Crop_Inventory,source'+(pinned?',spot':'')];
     for(const y of years){
-      const code=frames.get(y)?.grid[marker];
-      const text=code==null?'Unavailable':label(code);
-      rows.push([y,lat,lon,region.km,code,'"'+text.replaceAll('"','""')+'"',urlFor(y,bounds)].join(','));
+      function write(lat,lon,width,code,bounds,spot){
+        const name=code==null?'Unavailable':label(code);
+        rows.push([y,lat,lon,width,code,'"'+name.replaceAll('"','""')+'"',urlFor(y,bounds),...(pinned?[spot]:[])].join(','));
+      }
+      if(pinned)write(pinned.lat.toFixed(5),pinned.lon.toFixed(5),pinned.region.km,pinned.codes.get(y),pinned.bounds,'Pinned');
+      write(lat,lon,region.km,frames.get(y)?.grid[marker],bounds,'Selected');
     }
     const url=URL.createObjectURL(new Blob([rows.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'}));
     const link=element('a');link.href=url;link.download='annual-crop-inventory.csv';

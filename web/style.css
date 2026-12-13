@@ -237,3 +237,12 @@ footer.rack{border-top:1px solid #34172b66}
   #lookup-controls>*{width:100%}
   #lookup-controls{gap:.45rem}
 }
+
+#pin-tools{display:flex;gap:.5rem;flex-wrap:wrap}
+#pinned{font-size:.9rem;line-height:1.4}
+#fixed{position:absolute;width:1rem;height:1rem;transform:translate(-50%,-50%) rotate(45deg);background:var(--gold);border:.16rem solid var(--ink);box-shadow:0 0 0 2px white;pointer-events:none}
+#desk #chronology.paired{grid-template-columns:minmax(0,1fr)}
+#pair-head:not([hidden]),#desk #chronology.paired button{display:grid;grid-template-columns:2.4rem minmax(0,1fr) minmax(0,1fr);gap:.45rem;padding:.35rem .4rem;font-size:.83rem;align-items:center}
+#chronology.paired .tile{width:.7rem;height:.7rem;margin:0 .3rem .1rem 0}
+#desk #chronology.paired .match b::after{content:' =';display:inline}
+#pair-head{color:var(--gold)}
