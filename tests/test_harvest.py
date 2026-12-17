@@ -71,3 +71,26 @@ class HarvestTests(unittest.TestCase):
         for invalid in ['-5','nan','inf']:
             with self.assertRaises(ValueError):
                 read_fao(iter([header,row[:11]+[invalid,'E','']]), Harvest('fao'))
+
+    def test_partial_records_keep_missing_flags_in_either_order_without_adding_years(self):
+        data = Harvest('ca')
+        def cell(year, metric, value, flag=''):
+            data.store('10', 'Saskatchewan', False, '9', 'Crop', year, metric, value, flag)
+        cell(2016, 1, '', '..')
+        cell(2016, 2, '', 'F')
+        cell(2017, 1, '', 'x')
+        cell(2017, 2, '6', 'r')
+        cell(2018, 1, '0')
+        cell(2018, 2, '', 'F')
+        cell(2019, 2, '1')
+        with TemporaryDirectory() as tmp:
+            info = data.write(Path(tmp), '2020-01-01', Path(__file__), 'test', {})
+            self.assertEqual(info['records'], 3)
+            self.assertEqual(json.loads((Path(tmp) / 'ca-9.json').read_text())['10'], [
+                [2017, None, 6, 'x', 'r'], [2018, 0, None, '', 'F'], [2019, None, 1, '', '']])
+        with self.assertRaises(ValueError):
+            cell(2017, 1, '', 'F')
+        # A marked blank and a numeric value may never be silently combined.
+        cell(2018, 1, '', 'x')
+        with TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, 'conflicts'):
+            data.write(Path(tmp), '2020-01-01', Path(__file__), 'test', {})

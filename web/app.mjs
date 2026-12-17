@@ -263,8 +263,8 @@ function showProof() {
     if (!r) text.append('No record for this year.');
     else {
       const flag = code => code ? ' (' + (source.flags[code] || code) + ')' : '';
-      const t = r[1] != null ? number.format(r[1]) + ' t' + flag(r[3]) : 'production unavailable';
-      const ha = r[2] != null ? number.format(r[2]) + ' ha' + flag(r[4]) : 'area unavailable';
+      const t = (r[1] != null ? number.format(r[1]) + ' t' : 'production unavailable') + flag(r[3]);
+      const ha = (r[2] != null ? number.format(r[2]) + ' ha' : 'area unavailable') + flag(r[4]);
       const n = value(r,'yield');
       text.append(n == null ? t + ' · ' + ha + '. No yield can be calculated.' :
         t + ' ÷ ' + ha + ' ≈ ' + format(n,'yield') + ' t/ha.');

@@ -53,3 +53,10 @@ test('every configured example is available and the pair shares a harvest', () =
     assert.ok(extent(pair,metric).shared);
   }
 });
+
+test('CSV keeps blank quantities, suppressed flags and zero quantities separate', () => {
+  const series = new Map([[2017,[2017,null,6,'x','r']],[2018,[2018,0,null,'','F']]]);
+  const s = csv([{id:'10',name:'Test',series}], {id:'9',name:'Crop'}, 'ca', '2020', 'source');
+  assert.ok(s.includes('"2017","","6","","x","r"'));
+  assert.ok(s.includes('"2018","0","","","","F"'));
+});

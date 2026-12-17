@@ -41,16 +41,33 @@ def number(value):
     return int(n) if n.is_integer() else n
 
 
+# From the symbol legend inside 32100359-eng.zip. A status and a
+# revision symbol can occur together in the same cell.
+CA_FLAGS = {'r': 'Revised', '..': 'Not available for this period',
+            'F': 'Too unreliable to publish', 'x': 'Withheld for confidentiality',
+            'Fr': 'Too unreliable to publish, revised', 'xr': 'Withheld for confidentiality, revised'}
+
+
 class Harvest:
     def __init__(self, source):
         self.source = source
         self.areas = {}
         self.names = {}
+        self.blank_flags = {}
         self.values = defaultdict(lambda: defaultdict(dict))
 
     def store(self, area, place, group, item, name, year, metric, value, flag):
         if not (item.isdecimal() and area.isdecimal() and 1800 < year <= datetime.now(timezone.utc).year):
             raise ValueError('Unexpected crop, place or year')
+        # The other measure can come first or last. Keep its companion
+        # status without creating a place or year from an empty cell.
+        if value == '':
+            if flag:
+                key = (item, area, year, metric)
+                identity = (name, place, group, flag)
+                if self.blank_flags.setdefault(key, identity) != identity:
+                    raise ValueError(f'Conflicting missing-value flags at {key}')
+            return
         if self.names.setdefault(item, name) != name or self.areas.setdefault(area, [place, group]) != [place, group]:
             raise ValueError('Conflicting code')
         row = self.values[item][area].setdefault(year, [year, None, None, '', ''])
@@ -68,6 +85,15 @@ class Harvest:
             if not any(row[2] is not None for years in series.values() for row in years.values()):
                 continue
             records = {area: [years[y] for y in sorted(years)] for area, years in series.items()}
+            for area, rows in records.items():
+                for row in rows:
+                    for metric in (1, 2):
+                        key = (item, area, row[0], metric)
+                        blank = self.blank_flags.get(key)
+                        if blank:
+                            if row[metric] is not None or blank[:3] != (self.names[item], *self.areas[area]):
+                                raise ValueError(f'Missing flag conflicts with reported data at {key}')
+                            row[metric + 2] = blank[3]
             used.update(records)
             n = sum(map(len, records.values()))
             count += n
@@ -90,7 +116,7 @@ def read_fao(rows, data):
         raise ValueError('Changed FAOSTAT columns')
     for row in rows:
         area, _, place, item, cpc, name, code, label, _, year, unit, value, flag, note = row[:14]
-        if code not in ('5312', '5510') or not value or cpc.lstrip("'").startswith('F'):
+        if code not in ('5312', '5510') or cpc.lstrip("'").startswith('F'):
             continue
         if (label, unit) != (('Production', 't') if code == '5510' else ('Area harvested', 'ha')):
             raise ValueError(f'Unexpected FAOSTAT measure {code}/{unit}')
@@ -103,7 +129,7 @@ def read_ca(rows, data):
                'Harvested area (hectares)': (2, 'Hectares', '17')}
     for row in rows:
         kind = row['Harvest disposition']
-        if kind not in metrics or not row['VALUE']:
+        if kind not in metrics:
             continue
         metric, unit, disposition = metrics[kind]
         area, category, item = row['COORDINATE'].split('.')
@@ -136,7 +162,7 @@ def collect(folder, work):
             else:
                 with z.open('32100359.csv') as stream:
                     read_ca(csv.DictReader(io.TextIOWrapper(stream, encoding='utf-8-sig')), data)
-                flags = {'r': 'Revised'}
+                flags = CA_FLAGS
         answer[source] = data.write(folder, edition, archive, link, flags)
         print(source, edition, len(answer[source]['crops']), answer[source]['records'], flush=True)
     return answer

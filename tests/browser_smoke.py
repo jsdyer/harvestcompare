@@ -101,6 +101,10 @@ def exercise(page, url):
     page.screenshot(path='browser-checks/maps.png',full_page=True)
     at('#views [data-id=chart]').click()
     expect(at('#graph polyline').first).to_be_visible()
+    # A missing amount cannot supply a yield, but can still carry a source flag.
+    page.goto(url + '#source=ca&crop=9&a=10&b=9&metric=production&year=2019')
+    expect(at('#proof')).to_contain_text('area unavailable (Too unreliable to publish)')
+    expect(at('#proof')).to_contain_text('No yield can be calculated')
     assert not errors, errors
 
 
